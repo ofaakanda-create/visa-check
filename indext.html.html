@@ -1,0 +1,978 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Akanda Overseas — Client Document & Status Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Inter Font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Tailwind Custom Theme -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f0fdfa',
+                            100: '#ccfbf1',
+                            200: '#99f6e4',
+                            500: '#14b8a6',
+                            600: '#0d9488',
+                            700: '#0f766e', // Primary Deep Emerald Green
+                            800: '#115e59',
+                            900: '#134e4a',
+                        },
+                        slatebrand: {
+                            800: '#1e293b', // Dark Slate
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* Subtle custom scrollbar for tables */
+        ::-webkit-scrollbar {
+            height: 6px;
+            width: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        /* Toast animation */
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(16px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .toast-enter {
+            animation: slideIn 0.25s ease-out forwards;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slatebrand-800 antialiased flex flex-col min-h-screen">
+
+    <!-- Header -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40 shadow-sm">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between py-3.5 sm:py-0 sm:h-20 gap-3">
+                <!-- Brand Monogram & Title -->
+                <div class="flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-brand-700 text-white flex flex-col items-center justify-center shadow-sm shrink-0">
+                        <span class="font-extrabold text-base leading-none tracking-tight">AO</span>
+                        <span class="text-[8px] font-semibold tracking-wider text-brand-100 uppercase mt-0.5">OFA</span>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-extrabold text-slatebrand-900 leading-tight tracking-tight">Akanda Overseas</h1>
+                        <p class="text-xs font-medium text-brand-700">Client Document &amp; Status Portal <span class="text-slate-400 font-normal hidden sm:inline">• Internal Agency Tracking Only</span></p>
+                    </div>
+                </div>
+
+                <!-- Mode Switcher Tabs -->
+                <nav class="flex bg-slate-100 p-1 rounded-xl border border-slate-200 self-start sm:self-auto w-full sm:w-auto" role="tablist">
+                    <button id="tab-client" type="button" role="tab" aria-selected="true"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer bg-white text-brand-700 shadow-sm">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                        </svg>
+                        Client Check / Lookup
+                    </button>
+                    <button id="tab-admin" type="button" role="tab" aria-selected="false"
+                        class="flex-1 sm:flex-none inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg text-xs sm:text-sm font-semibold transition-all cursor-pointer text-slate-600 hover:text-slatebrand-900">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        Admin / Upload Portal
+                    </button>
+                </nav>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-6xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-10">
+
+        <!-- Storage Status Bar -->
+        <div class="mb-6 flex flex-wrap items-center justify-between gap-2 px-4 py-2.5 rounded-xl bg-brand-50 border border-brand-200 text-brand-900 text-xs">
+            <div class="flex items-center gap-2">
+                <span id="storage-dot" class="w-2 h-2 rounded-full bg-brand-600"></span>
+                <span id="storage-status-text">Initializing local browser storage (IndexedDB)...</span>
+            </div>
+            <span class="text-brand-700 font-semibold">Saved Records: <span id="record-count-badge">0</span></span>
+        </div>
+
+        <!-- ========================================= -->
+        <!-- TAB 1: CLIENT CHECK / LOOKUP (DEFAULT)    -->
+        <!-- ========================================= -->
+        <section id="panel-client" role="tabpanel" class="space-y-8">
+            <!-- Lookup Hero & Search Card -->
+            <div class="bg-gradient-to-br from-brand-900 via-brand-800 to-slatebrand-800 rounded-2xl p-6 sm:p-10 text-white shadow-lg">
+                <div class="max-w-3xl mx-auto">
+                    <div class="text-center mb-7">
+                        <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-brand-100 text-xs font-medium mb-3">
+                            Internal Agency Document Lookup
+                        </span>
+                        <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Check Status &amp; View Uploaded Document</h2>
+                        <p class="text-brand-50/85 text-sm mt-2">
+                            Enter the Reference Type and Passport / Reference Number to view the client record and attached PDF document.
+                        </p>
+                    </div>
+
+                    <!-- Search Card -->
+                    <form id="lookup-form" class="bg-white text-slatebrand-800 rounded-2xl p-5 sm:p-6 shadow-xl space-y-4">
+                        <div class="grid sm:grid-cols-12 gap-4">
+                            <div class="sm:col-span-4">
+                                <label for="lookup-type" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Reference Type</label>
+                                <select id="lookup-type" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slatebrand-900 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                                    <option value="DTA">DTA</option>
+                                    <option value="Imnni">Imnni</option>
+                                    <option value="Passport" selected>Passport</option>
+                                    <option value="PLO45">PLO45</option>
+                                    <option value="TDV">TDV</option>
+                                </select>
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label for="lookup-number" id="lookup-number-label" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">Passport Number</label>
+                                <input type="text" id="lookup-number" required placeholder="e.g. A03145835"
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm uppercase text-slatebrand-900 placeholder:normal-case placeholder:text-slate-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                            </div>
+                            <div class="sm:col-span-4">
+                                <label for="lookup-dob" class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1.5">
+                                    Date of Birth <span class="text-slate-400 font-normal normal-case">(Optional)</span>
+                                </label>
+                                <input type="date" id="lookup-dob"
+                                    class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slatebrand-900 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-1">
+                            <p class="text-xs text-slate-500">
+                                Tip: Add client records &amp; PDFs inside the <button type="button" id="jump-to-admin" class="text-brand-700 font-semibold underline hover:text-brand-800 cursor-pointer">Admin / Upload Portal</button> tab.
+                            </p>
+                            <button type="submit" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm px-6 py-2.5 shadow-sm transition cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                </svg>
+                                Check Status &amp; View Document
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Lookup Not Found Alert -->
+            <div id="lookup-error" class="hidden rounded-2xl bg-red-50 border border-red-200 p-5 flex items-start gap-3 text-red-900">
+                <svg class="w-5 h-5 text-red-600 shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+                <div>
+                    <h3 class="text-sm font-bold">No matching record found</h3>
+                    <p class="text-xs sm:text-sm text-red-700 mt-0.5">
+                        Please double-check the Reference Type, Number, and Date of Birth (if entered), or upload a new record in the <strong>Admin / Upload Portal</strong> tab.
+                    </p>
+                </div>
+            </div>
+
+            <!-- Lookup Result Card & Embedded PDF Viewer -->
+            <div id="lookup-result" class="hidden bg-white rounded-2xl border border-slate-200 shadow-md overflow-hidden">
+                <!-- Result Header -->
+                <div class="bg-slatebrand-800 text-white px-6 py-5 flex flex-wrap items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2.5">
+                            <span class="text-xs font-semibold uppercase tracking-wider text-brand-200">Client Record</span>
+                            <span id="res-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-brand-500/20 text-brand-200 border border-brand-400/30">
+                                Approved
+                            </span>
+                        </div>
+                        <h3 id="res-name" class="text-2xl font-bold mt-1">Client Name</h3>
+                    </div>
+                    <button id="clear-result-btn" type="button" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-semibold text-white transition cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                        </svg>
+                        Close Result
+                    </button>
+                </div>
+
+                <!-- Result Details -->
+                <div class="p-6 sm:p-8 space-y-6">
+                    <!-- Highlighted 3-Column Grid: BRN, Visa Number, VisaG No. -->
+                    <div class="grid sm:grid-cols-3 gap-4">
+                        <div class="p-4 rounded-xl bg-brand-50 border border-brand-200">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-brand-700">BRN</span>
+                            <span id="res-brn" class="block text-lg font-extrabold text-brand-900 mt-1 break-all">—</span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-brand-50 border border-brand-200">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-brand-700">Visa Number</span>
+                            <span id="res-visa-no" class="block text-lg font-extrabold text-brand-900 mt-1 break-all">—</span>
+                        </div>
+                        <div class="p-4 rounded-xl bg-brand-50 border border-brand-200">
+                            <span class="block text-[11px] font-bold uppercase tracking-wider text-brand-700">VisaG No.</span>
+                            <span id="res-visag-no" class="block text-lg font-extrabold text-brand-900 mt-1 break-all">—</span>
+                        </div>
+                    </div>
+
+                    <!-- Reference Meta Info -->
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-[11px] font-semibold uppercase text-slate-500">Reference Type</span>
+                            <span id="res-ref-type" class="block font-bold text-slatebrand-900 mt-0.5">—</span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-[11px] font-semibold uppercase text-slate-500">Reference Number</span>
+                            <span id="res-ref-no" class="block font-bold text-slatebrand-900 mt-0.5 break-all">—</span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-[11px] font-semibold uppercase text-slate-500">Date of Birth</span>
+                            <span id="res-dob" class="block font-bold text-slatebrand-900 mt-0.5">—</span>
+                        </div>
+                        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+                            <span class="block text-[11px] font-semibold uppercase text-slate-500">Attached PDF</span>
+                            <span id="res-pdf-name" class="block font-bold text-slatebrand-900 mt-0.5 truncate">—</span>
+                        </div>
+                    </div>
+
+                    <!-- Status Notes -->
+                    <div id="res-notes-wrap" class="rounded-xl bg-slate-50 border-l-4 border-brand-700 p-4">
+                        <span class="block text-xs font-bold uppercase tracking-wide text-slate-600 mb-1">Status / Notes</span>
+                        <p id="res-notes" class="text-sm text-slate-700 leading-relaxed">—</p>
+                    </div>
+
+                    <!-- PDF Action Bar + Embedded Viewer -->
+                    <div class="border border-slate-200 rounded-2xl overflow-hidden bg-slate-100">
+                        <div class="bg-white border-b border-slate-200 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+                            <div class="flex items-center gap-2">
+                                <svg class="w-5 h-5 text-red-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z"></path>
+                                </svg>
+                                <span class="text-sm font-bold text-slatebrand-900">Uploaded PDF Document</span>
+                            </div>
+                            <div id="pdf-action-buttons" class="flex flex-wrap items-center gap-2">
+                                <a id="btn-open-pdf" href="#" target="_blank" rel="noopener"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-xs font-semibold transition shadow-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path>
+                                    </svg>
+                                    Open PDF in New Tab
+                                </a>
+                                <a id="btn-download-pdf" href="#" download="document.pdf"
+                                    class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slatebrand-800 hover:bg-slatebrand-900 text-white text-xs font-semibold transition shadow-sm">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                                    </svg>
+                                    Download PDF
+                                </a>
+                            </div>
+                        </div>
+
+                        <!-- Embedded PDF Container -->
+                        <div id="pdf-viewer-container" class="w-full h-[550px] sm:h-[680px] bg-slate-200 flex items-center justify-center">
+                            <!-- Populated dynamically with <object>/<iframe> or empty message -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================= -->
+        <!-- TAB 2: ADMIN / UPLOAD PORTAL              -->
+        <!-- ========================================= -->
+        <section id="panel-admin" role="tabpanel" class="hidden space-y-8">
+            <!-- Upload Form Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="bg-slatebrand-800 text-white px-6 py-4 flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="text-lg font-bold">Add Client Record &amp; Upload PDF</h2>
+                        <p class="text-xs text-slate-300 mt-0.5">Files are stored locally in your browser using IndexedDB so they remain available across reloads.</p>
+                    </div>
+                </div>
+
+                <form id="admin-form" class="p-6 sm:p-8 space-y-5">
+                    <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+                        <!-- Reference Type -->
+                        <div>
+                            <label for="adm-type" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                Reference Type <span class="text-red-500">*</span>
+                            </label>
+                            <select id="adm-type" required class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slatebrand-900 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                                <option value="DTA">DTA</option>
+                                <option value="Imnni">Imnni</option>
+                                <option value="Passport" selected>Passport</option>
+                                <option value="PLO45">PLO45</option>
+                                <option value="TDV">TDV</option>
+                            </select>
+                        </div>
+
+                        <!-- Reference / Passport Number -->
+                        <div>
+                            <label for="adm-number" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                Reference / Passport Number <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="adm-number" required placeholder="e.g. A03145835"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm uppercase text-slatebrand-900 placeholder:normal-case placeholder:text-slate-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                        </div>
+
+                        <!-- Date of Birth -->
+                        <div>
+                            <label for="adm-dob" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                Date of Birth <span class="text-slate-400 font-normal normal-case">(Optional)</span>
+                            </label>
+                            <input type="date" id="adm-dob"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slatebrand-900 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                        </div>
+
+                        <!-- Client Full Name -->
+                        <div class="sm:col-span-2 lg:col-span-1">
+                            <label for="adm-name" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                Client Full Name <span class="text-red-500">*</span>
+                            </label>
+                            <input type="text" id="adm-name" required placeholder="e.g. Tariqul Islam"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slatebrand-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                        </div>
+
+                        <!-- BRN -->
+                        <div>
+                            <label for="adm-brn" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                BRN <span class="text-slate-400 font-normal normal-case">(Optional)</span>
+                            </label>
+                            <input type="text" id="adm-brn" placeholder="e.g. BRN-OFA-88342"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slatebrand-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                        </div>
+
+                        <!-- Visa Number -->
+                        <div>
+                            <label for="adm-visa-no" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                Visa Number <span class="text-slate-400 font-normal normal-case">(Optional)</span>
+                            </label>
+                            <input type="text" id="adm-visa-no" placeholder="e.g. VN-70492185"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slatebrand-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                        </div>
+
+                        <!-- VisaG No. -->
+                        <div>
+                            <label for="adm-visag-no" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                VisaG No. <span class="text-slate-400 font-normal normal-case">(Optional)</span>
+                            </label>
+                            <input type="text" id="adm-visag-no" placeholder="e.g. VG-2026-4410"
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slatebrand-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                        </div>
+
+                        <!-- Status Dropdown -->
+                        <div>
+                            <label for="adm-status" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                Status
+                            </label>
+                            <select id="adm-status" class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm font-medium text-slatebrand-900 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition">
+                                <option value="Submitted">Submitted</option>
+                                <option value="Processing">Processing</option>
+                                <option value="Approved" selected>Approved</option>
+                                <option value="Ready">Ready</option>
+                            </select>
+                        </div>
+
+                        <!-- PDF File Upload -->
+                        <div>
+                            <label for="adm-pdf" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                                PDF Document Upload <span class="text-red-500">*</span>
+                            </label>
+                            <input type="file" id="adm-pdf" accept="application/pdf" required
+                                class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3 py-2 text-xs text-slate-700 file:mr-3 file:py-1.5 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-brand-700 file:text-white hover:file:bg-brand-800 cursor-pointer">
+                            <p id="selected-file-info" class="text-[11px] text-slate-500 mt-1">Only PDF files (.pdf) are supported.</p>
+                        </div>
+                    </div>
+
+                    <!-- Status Notes -->
+                    <div>
+                        <label for="adm-notes" class="block text-xs font-bold uppercase tracking-wide text-slate-700 mb-1.5">
+                            Status Notes / Remarks <span class="text-slate-400 font-normal normal-case">(Optional)</span>
+                        </label>
+                        <textarea id="adm-notes" rows="2" placeholder="Add any officer notes or instructions for the client..."
+                            class="w-full rounded-xl border border-slate-300 bg-slate-50 px-3.5 py-2.5 text-sm text-slatebrand-900 placeholder:text-slate-400 focus:bg-white focus:border-brand-600 focus:ring-2 focus:ring-brand-500/20 outline-none transition"></textarea>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-end gap-3 pt-2 border-t border-slate-100">
+                        <button type="reset" class="px-5 py-2.5 rounded-xl border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-sm font-semibold transition cursor-pointer">
+                            Clear Form
+                        </button>
+                        <button type="submit" id="adm-submit-btn" class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white text-sm font-semibold shadow-sm transition cursor-pointer">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                            </svg>
+                            Save Record &amp; PDF
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Saved Records Table Card -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-200 flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                        <h3 class="text-base font-bold text-slatebrand-900">Saved Records</h3>
+                        <p class="text-xs text-slate-500">All client records and uploaded PDFs stored in this browser.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <span class="px-3 py-1 rounded-full bg-slate-100 text-slate-700 text-xs font-semibold">
+                            Total: <span id="table-count">0</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-[11px] font-bold uppercase tracking-wider border-b border-slate-200">
+                            <tr>
+                                <th class="px-5 py-3.5">Client Name</th>
+                                <th class="px-4 py-3.5">Ref Type</th>
+                                <th class="px-4 py-3.5">Ref No.</th>
+                                <th class="px-4 py-3.5">BRN</th>
+                                <th class="px-4 py-3.5">Visa No.</th>
+                                <th class="px-4 py-3.5">VisaG No.</th>
+                                <th class="px-4 py-3.5">PDF Filename</th>
+                                <th class="px-5 py-3.5 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="records-tbody" class="divide-y divide-slate-100">
+                            <!-- Populated dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Empty State -->
+                <div id="records-empty" class="py-12 px-4 text-center">
+                    <div class="w-12 h-12 mx-auto rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mb-3">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                        </svg>
+                    </div>
+                    <p class="text-sm font-semibold text-slate-700">No records saved yet</p>
+                    <p class="text-xs text-slate-500 mt-1">Use the form above to add your first client record and attach a PDF document.</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-slatebrand-900 text-slate-300 py-6 border-t border-slate-800 mt-auto">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-center sm:text-left">
+            <div>
+                <p class="text-sm font-semibold text-white">© 2026 Akanda Overseas • OFA Group</p>
+                <p class="text-xs text-slate-400 mt-0.5">
+                    Disclaimer: This is an internal agency portal for Akanda Overseas client tracking and document lookup only. It is not an official government website.
+                </p>
+            </div>
+            <p class="text-[11px] text-slate-500 shrink-0">Local Storage: IndexedDB</p>
+        </div>
+    </footer>
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+    <!-- Custom Delete Confirmation Modal (replaces confirm()) -->
+    <div id="delete-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 max-w-sm w-full p-6 space-y-4">
+            <div class="flex items-center gap-3 text-red-700">
+                <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center shrink-0">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path>
+                    </svg>
+                </div>
+                <h4 class="text-base font-bold text-slatebrand-900">Delete Client Record?</h4>
+            </div>
+            <p class="text-sm text-slate-600">
+                Are you sure you want to permanently remove <strong id="delete-record-name" class="text-slatebrand-900">this record</strong> and its attached PDF from this browser?
+            </p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button id="cancel-delete-btn" type="button" class="px-4 py-2 rounded-xl border border-slate-300 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">
+                    Cancel
+                </button>
+                <button id="confirm-delete-btn" type="button" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-700 text-xs font-semibold text-white cursor-pointer">
+                    Yes, Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            'use strict';
+
+            // ----------------------------------------------------------
+            // Storage Layer: IndexedDB with graceful in-memory fallback
+            // ----------------------------------------------------------
+            const DB_NAME = 'AkandaOverseasPortalDB';
+            const DB_VERSION = 1;
+            const STORE_NAME = 'clientRecords';
+
+            let dbInstance = null;
+            let useMemoryFallback = false;
+            let memoryRecords = [];
+            let pendingDeleteId = null;
+
+            const storageDot = document.getElementById('storage-dot');
+            const storageStatusText = document.getElementById('storage-status-text');
+
+            function updateStorageBanner(mode) {
+                if (mode === 'indexeddb') {
+                    storageDot.className = 'w-2 h-2 rounded-full bg-brand-600';
+                    storageStatusText.textContent = 'Files are saved locally in this browser using IndexedDB (persists across reloads).';
+                } else {
+                    storageDot.className = 'w-2 h-2 rounded-full bg-amber-500';
+                    storageStatusText.textContent = 'IndexedDB unavailable — using temporary in-memory storage for this session.';
+                }
+            }
+
+            function initDB() {
+                return new Promise((resolve) => {
+                    if (!window.indexedDB) {
+                        useMemoryFallback = true;
+                        updateStorageBanner('memory');
+                        resolve();
+                        return;
+                    }
+
+                    const request = indexedDB.open(DB_NAME, DB_VERSION);
+
+                    request.onupgradeneeded = function (e) {
+                        const db = e.target.result;
+                        if (!db.objectStoreNames.contains(STORE_NAME)) {
+                            db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                        }
+                    };
+
+                    request.onsuccess = function (e) {
+                        dbInstance = e.target.result;
+                        updateStorageBanner('indexeddb');
+                        resolve();
+                    };
+
+                    request.onerror = function () {
+                        useMemoryFallback = true;
+                        updateStorageBanner('memory');
+                        resolve();
+                    };
+                });
+            }
+
+            function saveRecordToStore(record) {
+                return new Promise((resolve, reject) => {
+                    if (useMemoryFallback || !dbInstance) {
+                        memoryRecords.unshift(record);
+                        resolve(record);
+                        return;
+                    }
+                    try {
+                        const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+                        const store = tx.objectStore(STORE_NAME);
+                        const req = store.put(record);
+                        req.onsuccess = () => resolve(record);
+                        req.onerror = () => reject(req.error);
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            }
+
+            function getAllRecords() {
+                return new Promise((resolve, reject) => {
+                    if (useMemoryFallback || !dbInstance) {
+                        resolve([...memoryRecords]);
+                        return;
+                    }
+                    try {
+                        const tx = dbInstance.transaction(STORE_NAME, 'readonly');
+                        const store = tx.objectStore(STORE_NAME);
+                        const req = store.getAll();
+                        req.onsuccess = () => {
+                            const list = req.result || [];
+                            list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                            resolve(list);
+                        };
+                        req.onerror = () => reject(req.error);
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            }
+
+            function deleteRecordById(id) {
+                return new Promise((resolve, reject) => {
+                    if (useMemoryFallback || !dbInstance) {
+                        memoryRecords = memoryRecords.filter(r => r.id !== id);
+                        resolve();
+                        return;
+                    }
+                    try {
+                        const tx = dbInstance.transaction(STORE_NAME, 'readwrite');
+                        const store = tx.objectStore(STORE_NAME);
+                        const req = store.delete(id);
+                        req.onsuccess = () => resolve();
+                        req.onerror = () => reject(req.error);
+                    } catch (err) {
+                        reject(err);
+                    }
+                });
+            }
+
+            // ----------------------------------------------------------
+            // Toast Notifications (Non-blocking UI Feedback)
+            // ----------------------------------------------------------
+            function showToast(message, type = 'success') {
+                const container = document.getElementById('toast-container');
+                const toast = document.createElement('div');
+                const colors = type === 'error'
+                    ? 'bg-red-700 text-white border-red-800'
+                    : type === 'info'
+                        ? 'bg-slatebrand-800 text-white border-slatebrand-900'
+                        : 'bg-brand-700 text-white border-brand-800';
+
+                toast.className = `toast-enter pointer-events-auto rounded-xl border shadow-lg px-4 py-3 text-sm font-medium flex items-center justify-between gap-3 ${colors}`;
+                toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+                container.appendChild(toast);
+
+                setTimeout(() => {
+                    toast.style.opacity = '0';
+                    toast.style.transition = 'opacity 0.25s ease';
+                    setTimeout(() => toast.remove(), 250);
+                }, 3200);
+            }
+
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            // ----------------------------------------------------------
+            // Tab Switching
+            // ----------------------------------------------------------
+            const tabClient = document.getElementById('tab-client');
+            const tabAdmin = document.getElementById('tab-admin');
+            const panelClient = document.getElementById('panel-client');
+            const panelAdmin = document.getElementById('panel-admin');
+
+            function switchTab(mode) {
+                const activeClasses = ['bg-white', 'text-brand-700', 'shadow-sm'];
+                const inactiveClasses = ['text-slate-600', 'hover:text-slatebrand-900'];
+
+                if (mode === 'client') {
+                    panelClient.classList.remove('hidden');
+                    panelAdmin.classList.add('hidden');
+                    tabClient.setAttribute('aria-selected', 'true');
+                    tabAdmin.setAttribute('aria-selected', 'false');
+                    tabClient.classList.add(...activeClasses);
+                    tabClient.classList.remove(...inactiveClasses);
+                    tabAdmin.classList.remove(...activeClasses);
+                    tabAdmin.classList.add(...inactiveClasses);
+                } else {
+                    panelAdmin.classList.remove('hidden');
+                    panelClient.classList.add('hidden');
+                    tabAdmin.setAttribute('aria-selected', 'true');
+                    tabClient.setAttribute('aria-selected', 'false');
+                    tabAdmin.classList.add(...activeClasses);
+                    tabAdmin.classList.remove(...inactiveClasses);
+                    tabClient.classList.remove(...activeClasses);
+                    tabClient.classList.add(...inactiveClasses);
+                }
+            }
+
+            tabClient.addEventListener('click', () => switchTab('client'));
+            tabAdmin.addEventListener('click', () => switchTab('admin'));
+            document.getElementById('jump-to-admin').addEventListener('click', () => switchTab('admin'));
+
+            // Update lookup label based on Reference Type
+            const lookupTypeEl = document.getElementById('lookup-type');
+            const lookupNumberLabel = document.getElementById('lookup-number-label');
+            const lookupNumberInput = document.getElementById('lookup-number');
+            const typePlaceholders = {
+                DTA: 'e.g. DTA-2026-7104',
+                Imnni: 'e.g. IMN-2026-3310',
+                Passport: 'e.g. A03145835',
+                PLO45: 'e.g. PLO45-8821',
+                TDV: 'e.g. TDV-2026-5502'
+            };
+
+            lookupTypeEl.addEventListener('change', () => {
+                const val = lookupTypeEl.value;
+                lookupNumberLabel.textContent = `${val} Number`;
+                lookupNumberInput.placeholder = typePlaceholders[val] || 'Enter Reference Number';
+            });
+
+            // ----------------------------------------------------------
+            // File Reading Helper (File -> Base64 Data URL)
+            // ----------------------------------------------------------
+            function readFileAsDataURL(file) {
+                return new Promise((resolve, reject) => {
+                    const reader = new FileReader();
+                    reader.onload = () => resolve(reader.result);
+                    reader.onerror = () => reject(new Error('Failed to read PDF file.'));
+                    reader.readAsDataURL(file);
+                });
+            }
+
+            // Show selected PDF file name & size
+            const admPdfInput = document.getElementById('adm-pdf');
+            const selectedFileInfo = document.getElementById('selected-file-info');
+            admPdfInput.addEventListener('change', () => {
+                const file = admPdfInput.files[0];
+                if (file) {
+                    const sizeKb = (file.size / 1024).toFixed(1);
+                    selectedFileInfo.textContent = `Selected: ${file.name} (${sizeKb} KB)`;
+                } else {
+                    selectedFileInfo.textContent = 'Only PDF files (.pdf) are supported.';
+                }
+            });
+
+            // ----------------------------------------------------------
+            // Admin Form Submission
+            // ----------------------------------------------------------
+            const adminForm = document.getElementById('admin-form');
+            adminForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+
+                const file = admPdfInput.files[0];
+                if (!file) {
+                    showToast('Please attach a PDF document before saving.', 'error');
+                    return;
+                }
+                if (file.type !== 'application/pdf' && !file.name.toLowerCase().endsWith('.pdf')) {
+                    showToast('Invalid file type. Please upload a .pdf file.', 'error');
+                    return;
+                }
+
+                const submitBtn = document.getElementById('adm-submit-btn');
+                submitBtn.disabled = true;
+                submitBtn.classList.add('opacity-70');
+
+                try {
+                    const pdfDataUrl = await readFileAsDataURL(file);
+                    const record = {
+                        id: 'rec_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                        refType: document.getElementById('adm-type').value,
+                        refNumber: document.getElementById('adm-number').value.trim().toUpperCase(),
+                        dob: document.getElementById('adm-dob').value || '',
+                        name: document.getElementById('adm-name').value.trim(),
+                        brn: document.getElementById('adm-brn').value.trim(),
+                        visaNumber: document.getElementById('adm-visa-no').value.trim(),
+                        visagNo: document.getElementById('adm-visag-no').value.trim(),
+                        status: document.getElementById('adm-status').value,
+                        notes: document.getElementById('adm-notes').value.trim(),
+                        pdfName: file.name,
+                        pdfDataUrl: pdfDataUrl,
+                        createdAt: Date.now()
+                    };
+
+                    await saveRecordToStore(record);
+                    adminForm.reset();
+                    selectedFileInfo.textContent = 'Only PDF files (.pdf) are supported.';
+                    await refreshRecordsUI();
+                    showToast(`Saved "${record.name}" (${record.refType}: ${record.refNumber}) with PDF!`);
+                } catch (err) {
+                    console.error(err);
+                    showToast('Could not save record. The file may be too large or storage was blocked.', 'error');
+                } finally {
+                    submitBtn.disabled = false;
+                    submitBtn.classList.remove('opacity-70');
+                }
+            });
+
+            // ----------------------------------------------------------
+            // Render Saved Records Table
+            // ----------------------------------------------------------
+            async function refreshRecordsUI() {
+                const records = await getAllRecords();
+                document.getElementById('record-count-badge').textContent = records.length;
+                document.getElementById('table-count').textContent = records.length;
+
+                const tbody = document.getElementById('records-tbody');
+                const emptyState = document.getElementById('records-empty');
+                tbody.innerHTML = '';
+
+                if (records.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+                emptyState.classList.add('hidden');
+
+                records.forEach((rec) => {
+                    const tr = document.createElement('tr');
+                    tr.className = 'hover:bg-slate-50 transition-colors';
+                    tr.innerHTML = `
+                        <td class="px-5 py-3.5 font-semibold text-slatebrand-900 whitespace-nowrap">${escapeHtml(rec.name)}</td>
+                        <td class="px-4 py-3.5 whitespace-nowrap">
+                            <span class="px-2 py-0.5 rounded-md bg-brand-50 text-brand-800 border border-brand-200 text-xs font-semibold">${escapeHtml(rec.refType)}</span>
+                        </td>
+                        <td class="px-4 py-3.5 font-mono text-xs font-bold text-slatebrand-900 whitespace-nowrap">${escapeHtml(rec.refNumber)}</td>
+                        <td class="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">${escapeHtml(rec.brn || '—')}</td>
+                        <td class="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">${escapeHtml(rec.visaNumber || '—')}</td>
+                        <td class="px-4 py-3.5 text-xs text-slate-700 whitespace-nowrap">${escapeHtml(rec.visagNo || '—')}</td>
+                        <td class="px-4 py-3.5 text-xs text-slate-600 max-w-[180px] truncate" title="${escapeHtml(rec.pdfName)}">${escapeHtml(rec.pdfName)}</td>
+                        <td class="px-5 py-3.5 text-right whitespace-nowrap space-x-2">
+                            <button type="button" data-preview-id="${escapeHtml(rec.id)}"
+                                class="btn-row-preview inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 text-xs font-semibold transition cursor-pointer">
+                                Preview PDF
+                            </button>
+                            <button type="button" data-delete-id="${escapeHtml(rec.id)}" data-delete-name="${escapeHtml(rec.name)}"
+                                class="btn-row-delete inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-xs font-semibold transition cursor-pointer">
+                                Delete
+                            </button>
+                        </td>
+                    `;
+                    tbody.appendChild(tr);
+                });
+
+                // Attach row action listeners
+                document.querySelectorAll('.btn-row-preview').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        const id = btn.getAttribute('data-preview-id');
+                        const target = records.find(r => r.id === id);
+                        if (target) {
+                            switchTab('client');
+                            renderLookupResult(target);
+                        }
+                    });
+                });
+
+                document.querySelectorAll('.btn-row-delete').forEach((btn) => {
+                    btn.addEventListener('click', () => {
+                        pendingDeleteId = btn.getAttribute('data-delete-id');
+                        document.getElementById('delete-record-name').textContent = btn.getAttribute('data-delete-name') || 'this record';
+                        document.getElementById('delete-modal').classList.remove('hidden');
+                    });
+                });
+            }
+
+            // Delete Modal Handlers
+            document.getElementById('cancel-delete-btn').addEventListener('click', () => {
+                pendingDeleteId = null;
+                document.getElementById('delete-modal').classList.add('hidden');
+            });
+
+            document.getElementById('confirm-delete-btn').addEventListener('click', async () => {
+                if (!pendingDeleteId) return;
+                try {
+                    await deleteRecordById(pendingDeleteId);
+                    showToast('Record and PDF deleted.', 'info');
+                    await refreshRecordsUI();
+                } catch (err) {
+                    showToast('Failed to delete record.', 'error');
+                } finally {
+                    pendingDeleteId = null;
+                    document.getElementById('delete-modal').classList.add('hidden');
+                }
+            });
+
+            // ----------------------------------------------------------
+            // Client Lookup Form Submission & Result Rendering
+            // ----------------------------------------------------------
+            const lookupForm = document.getElementById('lookup-form');
+            const lookupError = document.getElementById('lookup-error');
+            const lookupResult = document.getElementById('lookup-result');
+
+            function renderLookupResult(record) {
+                lookupError.classList.add('hidden');
+
+                document.getElementById('res-name').textContent = record.name;
+                document.getElementById('res-status-badge').textContent = record.status || 'Active';
+                document.getElementById('res-brn').textContent = record.brn || '—';
+                document.getElementById('res-visa-no').textContent = record.visaNumber || '—';
+                document.getElementById('res-visag-no').textContent = record.visagNo || '—';
+                document.getElementById('res-ref-type').textContent = record.refType;
+                document.getElementById('res-ref-no').textContent = record.refNumber;
+                document.getElementById('res-dob').textContent = record.dob || 'Not provided';
+                document.getElementById('res-pdf-name').textContent = record.pdfName || 'document.pdf';
+
+                const notesWrap = document.getElementById('res-notes-wrap');
+                const notesEl = document.getElementById('res-notes');
+                if (record.notes) {
+                    notesEl.textContent = record.notes;
+                    notesWrap.classList.remove('hidden');
+                } else {
+                    notesWrap.classList.add('hidden');
+                }
+
+                // Configure PDF buttons & embedded viewer
+                const openBtn = document.getElementById('btn-open-pdf');
+                const downloadBtn = document.getElementById('btn-download-pdf');
+                const viewerContainer = document.getElementById('pdf-viewer-container');
+
+                if (record.pdfDataUrl) {
+                    openBtn.href = record.pdfDataUrl;
+                    downloadBtn.href = record.pdfDataUrl;
+                    downloadBtn.download = record.pdfName || 'document.pdf';
+
+                    // Embed PDF using <object> with <iframe> fallback
+                    viewerContainer.innerHTML = `
+                        <object data="${record.pdfDataUrl}" type="application/pdf" class="w-full h-full">
+                            <iframe src="${record.pdfDataUrl}" class="w-full h-full border-0" title="Uploaded PDF Document">
+                                <div class="p-6 text-center text-slate-700 text-sm">
+                                    Your browser cannot display this PDF inline. Please use the <strong>Open PDF in New Tab</strong> or <strong>Download PDF</strong> buttons above.
+                                </div>
+                            </iframe>
+                        </object>
+                    `;
+                } else {
+                    viewerContainer.innerHTML = '<p class="text-sm text-slate-500 p-6">No PDF document attached to this record.</p>';
+                }
+
+                lookupResult.classList.remove('hidden');
+                lookupResult.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+
+            lookupForm.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                lookupError.classList.add('hidden');
+
+                const selectedType = document.getElementById('lookup-type').value;
+                const enteredNo = document.getElementById('lookup-number').value.trim().toUpperCase();
+                const enteredDob = document.getElementById('lookup-dob').value;
+
+                if (!enteredNo) {
+                    showToast('Please enter a Reference / Passport Number.', 'error');
+                    return;
+                }
+
+                const records = await getAllRecords();
+                const match = records.find((rec) => {
+                    const typeMatch = rec.refType === selectedType;
+                    const noMatch = rec.refNumber.toUpperCase() === enteredNo;
+                    const dobMatch = !enteredDob || !rec.dob || rec.dob === enteredDob;
+                    return typeMatch && noMatch && dobMatch;
+                });
+
+                if (match) {
+                    renderLookupResult(match);
+                } else {
+                    lookupResult.classList.add('hidden');
+                    lookupError.classList.remove('hidden');
+                }
+            });
+
+            document.getElementById('clear-result-btn').addEventListener('click', () => {
+                lookupResult.classList.add('hidden');
+                document.getElementById('pdf-viewer-container').innerHTML = '';
+            });
+
+            // Initialize DB and load saved records on startup
+            initDB().then(() => refreshRecordsUI());
+        })();
+    </script>
+</body>
+</html>
