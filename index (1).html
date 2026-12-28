@@ -1,0 +1,326 @@
+<title>VisaTrack demo</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A fictional visa-status-checker demo app called VisaTrack. Shows a reference-number login form and a dashboard with application status, timeline, and document checklist. Looks like a travel/immigration portal UI but uses entirely invented branding, names, and data — not affiliated with any real government. Good example of a status-tracking dashboard layout.">
+<style>
+  /* Layout: split login card on a soft gradient field; after "login", a dashboard
+     with a status hero, a stepped timeline, and a document checklist grid. */
+  :root{
+    --bg:#f3f1ea;
+    --surface:#ffffff;
+    --ink:#1c2b2a;
+    --muted:#5c6b68;
+    --line:#d9d4c6;
+    --accent:#1f6f5c;
+    --accent-ink:#ffffff;
+    --warn:#b9690c;
+    --ok:#1f6f5c;
+    --pending:#8a6d00;
+    --font-display:'Space Grotesk',system-ui,sans-serif;
+    --font-body:'Inter',system-ui,sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#121715;
+      --surface:#1a211f;
+      --ink:#eef0ec;
+      --muted:#9fada8;
+      --line:#2b3330;
+      --accent:#3fae91;
+      --accent-ink:#0c1312;
+      --warn:#e0a449;
+      --ok:#3fae91;
+      --pending:#e0c349;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#121715;
+    --surface:#1a211f;
+    --ink:#eef0ec;
+    --muted:#9fada8;
+    --line:#2b3330;
+    --accent:#3fae91;
+    --accent-ink:#0c1312;
+    --warn:#e0a449;
+    --ok:#3fae91;
+    --pending:#e0c349;
+    color-scheme: dark;
+  }
+
+  *{box-sizing:border-box}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    font-size:15px;
+    line-height:1.5;
+    min-height:100%;
+  }
+  h1,h2,h3{font-family:var(--font-display); text-wrap:balance; margin:0}
+  .wrap{
+    max-width:880px;
+    margin:0 auto;
+    padding-inline:max(16px, env(safe-area-inset-left,0px)) max(16px, env(safe-area-inset-right,0px));
+    padding-block:2.5rem 4rem;
+  }
+  .brandbar{
+    display:flex; align-items:center; gap:.6rem;
+    margin-bottom:2rem;
+  }
+  .brandmark{
+    width:30px;height:30px;border-radius:8px;
+    background:var(--accent);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--accent-ink); font-family:var(--font-display); font-weight:700; font-size:15px;
+    flex:none;
+  }
+  .brandname{font-family:var(--font-display); font-weight:600; font-size:1.05rem; letter-spacing:.01em}
+  .tag{color:var(--muted); font-size:.8rem}
+
+  .banner{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:10px;
+    padding:.85rem 1rem;
+    font-size:.85rem;
+    color:var(--muted);
+    margin-bottom:2rem;
+    display:flex; gap:.6rem; align-items:flex-start;
+  }
+  .banner b{color:var(--ink)}
+
+  /* --- Login view --- */
+  .login-card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:2rem;
+    max-width:440px;
+    margin-inline:auto;
+  }
+  .login-card h1{font-size:1.4rem; margin-bottom:.35rem}
+  .login-card p.sub{color:var(--muted); font-size:.9rem; margin-bottom:1.5rem}
+  label{display:block; font-size:.8rem; font-weight:600; margin-bottom:.3rem; color:var(--muted)}
+  .field{margin-bottom:1.1rem}
+  input{
+    width:100%;
+    padding:.65rem .75rem;
+    border-radius:8px;
+    border:1px solid var(--line);
+    background:var(--bg);
+    color:var(--ink);
+    font-size:.95rem;
+    font-family:var(--font-body);
+  }
+  input:focus{outline:2px solid var(--accent); outline-offset:1px}
+  .btn{
+    width:100%;
+    padding:.75rem 1rem;
+    border-radius:8px;
+    border:none;
+    background:var(--accent);
+    color:var(--accent-ink);
+    font-family:var(--font-body);
+    font-weight:600;
+    font-size:.95rem;
+    cursor:pointer;
+  }
+  .btn:focus-visible{outline:2px solid var(--ink); outline-offset:2px}
+  .btn-secondary{
+    background:transparent; color:var(--accent); border:1px solid var(--accent); margin-top:.6rem;
+  }
+  .hint{font-size:.78rem; color:var(--muted); margin-top:.9rem; text-align:center}
+  .sample-note{
+    margin-top:1.4rem; padding:.7rem .8rem; border-radius:8px;
+    background:var(--bg); border:1px dashed var(--line); font-size:.78rem; color:var(--muted);
+  }
+
+  /* --- Dashboard view --- */
+  #dashboard{display:none}
+  .status-hero{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:1.6rem;
+    margin-bottom:1.5rem;
+    display:flex; flex-wrap:wrap; gap:1rem; justify-content:space-between; align-items:center;
+  }
+  .status-hero .left{min-width:0}
+  .status-hero .applicant{font-size:.8rem; color:var(--muted); margin-bottom:.2rem}
+  .status-hero h2{font-size:1.3rem}
+  .pill{
+    display:inline-flex; align-items:center; gap:.4rem;
+    padding:.4rem .8rem; border-radius:999px;
+    font-size:.8rem; font-weight:600;
+    background:color-mix(in srgb, var(--pending) 18%, transparent);
+    color:var(--pending);
+    white-space:nowrap;
+  }
+  .pill .dot{width:7px;height:7px;border-radius:50%; background:currentColor}
+
+  .grid-2{display:grid; grid-template-columns:1.3fr 1fr; gap:1.5rem}
+  @media (max-width:640px){ .grid-2{grid-template-columns:1fr} }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:14px;
+    padding:1.3rem;
+    min-width:0;
+  }
+  .card h3{font-size:.95rem; margin-bottom:1rem}
+
+  .timeline{list-style:none; margin:0; padding:0}
+  .timeline li{
+    display:flex; gap:.8rem; padding-bottom:1.1rem; position:relative;
+  }
+  .timeline li:not(:last-child)::before{
+    content:""; position:absolute; left:9px; top:22px; bottom:0; width:1px; background:var(--line);
+  }
+  .tl-dot{
+    width:20px;height:20px;border-radius:50%; flex:none; margin-top:1px;
+    display:flex; align-items:center; justify-content:center;
+    font-size:.65rem; font-weight:700;
+  }
+  .tl-dot.done{background:var(--ok); color:var(--accent-ink)}
+  .tl-dot.current{background:var(--pending); color:var(--accent-ink)}
+  .tl-dot.todo{background:var(--bg); border:1px solid var(--line); color:var(--muted)}
+  .tl-title{font-weight:600; font-size:.88rem}
+  .tl-date{font-size:.76rem; color:var(--muted)}
+
+  .doclist{list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:.6rem}
+  .doclist li{
+    display:flex; justify-content:space-between; align-items:center; gap:.6rem;
+    padding:.6rem .7rem; border-radius:8px; background:var(--bg); border:1px solid var(--line);
+    font-size:.85rem;
+  }
+  .doc-ok{color:var(--ok); font-weight:600; font-size:.78rem}
+  .doc-wait{color:var(--pending); font-weight:600; font-size:.78rem}
+
+  .logout{
+    margin-top:1.5rem; background:none; border:none; color:var(--muted);
+    font-size:.82rem; text-decoration:underline; cursor:pointer; padding:0;
+  }
+</style>
+
+<div class="wrap">
+  <div class="brandbar">
+    <div class="brandmark">V</div>
+    <div>
+      <div class="brandname">VisaTrack <span class="tag">demo</span></div>
+    </div>
+  </div>
+
+  <div class="banner">
+    <span>⚠️</span>
+    <span><b>This is a fictional demo app</b> with invented sample data for UI/UX practice. It is not affiliated with any government, and is not a real visa-checking service. Enter anything in the fields below to see the demo dashboard.</span>
+  </div>
+
+  <div id="login">
+    <div class="login-card">
+      <h1>Check application status</h1>
+      <p class="sub">Enter your reference number to view a sample status dashboard.</p>
+      <form id="loginForm">
+        <div class="field">
+          <label for="ref">Reference number</label>
+          <input id="ref" type="text" placeholder="e.g. DEMO-20394" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="dob">Date of birth</label>
+          <input id="dob" type="date">
+        </div>
+        <button class="btn" type="submit">View status</button>
+      </form>
+      <p class="hint">No real account needed — this demo accepts any input.</p>
+      <div class="sample-note">
+        Looking for a real visa or immigration service? This page is a design demo only — it does not check or store any real application data.
+      </div>
+    </div>
+  </div>
+
+  <div id="dashboard">
+    <div class="status-hero">
+      <div class="left">
+        <div class="applicant">Reference <span id="refOut">—</span></div>
+        <h2>Skilled migration visa</h2>
+      </div>
+      <div class="pill"><span class="dot"></span> In progress</div>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <h3>Application timeline</h3>
+        <ul class="timeline">
+          <li>
+            <div class="tl-dot done">✓</div>
+            <div>
+              <div class="tl-title">Application received</div>
+              <div class="tl-date">3 Oct 2026</div>
+            </div>
+          </li>
+          <li>
+            <div class="tl-dot done">✓</div>
+            <div>
+              <div class="tl-title">Documents verified</div>
+              <div class="tl-date">22 Oct 2026</div>
+            </div>
+          </li>
+          <li>
+            <div class="tl-dot current">●</div>
+            <div>
+              <div class="tl-title">Under assessment</div>
+              <div class="tl-date">Started 14 Nov 2026 · typically 8–12 weeks</div>
+            </div>
+          </li>
+          <li>
+            <div class="tl-dot todo">4</div>
+            <div>
+              <div class="tl-title" style="color:var(--muted)">Decision</div>
+              <div class="tl-date">Not yet reached</div>
+            </div>
+          </li>
+        </ul>
+      </div>
+
+      <div class="card">
+        <h3>Document checklist</h3>
+        <ul class="doclist">
+          <li><span>Passport copy</span><span class="doc-ok">Received</span></li>
+          <li><span>Proof of funds</span><span class="doc-ok">Received</span></li>
+          <li><span>Health examination</span><span class="doc-ok">Received</span></li>
+          <li><span>Police clearance</span><span class="doc-wait">Awaiting upload</span></li>
+        </ul>
+      </div>
+    </div>
+
+    <button class="logout" id="logoutBtn">← Back to sample login</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  var form = document.getElementById('loginForm');
+  var loginView = document.getElementById('login');
+  var dashView = document.getElementById('dashboard');
+  var refOut = document.getElementById('refOut');
+  var logoutBtn = document.getElementById('logoutBtn');
+
+  function showDashboard(refValue){
+    refOut.textContent = refValue && refValue.trim() ? refValue.trim() : 'DEMO-20394';
+    loginView.style.display = 'none';
+    dashView.style.display = 'block';
+  }
+
+  form.addEventListener('submit', function(e){
+    e.preventDefault();
+    var ref = document.getElementById('ref').value;
+    showDashboard(ref);
+  });
+
+  logoutBtn.addEventListener('click', function(){
+    dashView.style.display = 'none';
+    loginView.style.display = 'block';
+  });
+})();
+</script>
